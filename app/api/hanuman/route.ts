@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hanumanSignatureOk, readQuery } from "@/lib/hanuman/read-query";
 import { catalog, draftBill, findParties, sendBill, type BillLine } from "@/lib/hanuman/bill-service";
+import { correctSkuMasterFields } from "@/lib/sales-distribution/catalog-master-service";
+import { prisma } from "@/lib/prisma";
+import { founderActorId } from "@/lib/hanuman/bill-service";
 import { RelayInputError, sendDocument, sendTemplateMessage, submitDocumentTemplate, templateStatus } from "@/lib/hanuman/wa-relay";
 
 /**
@@ -35,6 +38,13 @@ export async function POST(req: NextRequest) {
     if (body.op === "wa_send_template") return NextResponse.json(await sendTemplateMessage(b as never));
     if (body.op === "wa_template_submit") return NextResponse.json(await submitDocumentTemplate(b as never));
     if (body.op === "wa_template_status") return NextResponse.json(await templateStatus(b.name));
+    // SKU master correction asked by the Founder on WhatsApp (e.g. "Yuva 200g hai"): the same governed,
+    // audited path as the admin operations route, run as the Founder's own user.
+    if (body.op === "sku_correct" && typeof b.skuCode === "string" && typeof b.reason === "string" && b.reason.length >= 3) {
+      const num = (v: unknown) => (v == null ? undefined : Number(v));
+      const r = await correctSkuMasterFields(prisma, await founderActorId(), { skuCode: b.skuCode.slice(0, 60), packSize: num(b.packSize), mrp: num(b.mrp), unitsPerCase: num(b.unitsPerCase), reason: b.reason.slice(0, 300) });
+      return NextResponse.json({ code: r.code, productName: r.productName, packSize: Number(r.packSize), unitType: r.unitType, mrp: Number(r.mrp), unitsPerCase: r.unitsPerCase });
+    }
     if (lines.some((l) => !l.variantId || !Number.isFinite(l.quantity) || l.quantity <= 0 || l.quantity > 100000)) return NextResponse.json({ error: "bad lines" }, { status: 400 });
     if (body.op === "bill_draft" && id && lines.length) return NextResponse.json(await draftBill(id, lines));
     if (body.op === "bill_send" && id && lines.length && typeof b.requestId === "string" && /^[A-Za-z0-9:_-]{8,64}$/.test(b.requestId)) return NextResponse.json(await sendBill(id, lines, b.requestId));

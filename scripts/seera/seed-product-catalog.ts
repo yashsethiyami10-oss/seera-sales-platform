@@ -62,7 +62,7 @@ const SEERA_PRODUCTS: Array<{ name: string; packSize: number; unitType: string; 
   { name: "Seera Detergent Cake Blue", packSize: 180, unitType: "g", code: "SEERA-CAKE-BLUE" },
   { name: "Seera Detergent Cake White", packSize: 150, unitType: "g", code: "SEERA-CAKE-WHITE" },
   { name: "Seera Detergent Powder 1 kg", packSize: 1, unitType: "kg", code: "SEERA-POWDER-1KG" },
-  { name: "Yuva Detergent Cake Blue", packSize: 170, unitType: "g", code: "SEERA-YUVA-CAKE-BLUE" },
+  { name: "Yuva Detergent Cake Blue", packSize: 200, unitType: "g", code: "SEERA-YUVA-CAKE-BLUE" },
   { name: "Shine Plus Detergent Powder 1 kg", packSize: 1, unitType: "kg", code: "SEERA-SHINEPLUS-POWDER-1KG" },
   { name: "Shine Plus Detergent Powder 3 kg", packSize: 3, unitType: "kg", code: "SEERA-SHINEPLUS-POWDER-3KG" },
   { name: "Shine Plus Detergent Powder 5 kg", packSize: 5, unitType: "kg", code: "SEERA-SHINEPLUS-POWDER-5KG" },
