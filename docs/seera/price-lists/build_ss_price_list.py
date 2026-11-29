@@ -39,7 +39,7 @@ SHINE_PER_KG = 42
 SEERA = [
     ("Detergent Cakes", "SEERA-CAKE-BLUE", "Seera Blue Detergent Cake", "Seera", "180 g", "40 pcs / Box", "Box", 298.00, 40, "per pc", CAKE_SCHEME),
     ("Detergent Cakes", "SEERA-CAKE-WHITE", "Seera White Detergent Cake", "Seera", "150 g", "40 pcs / Box", "Box", 298.00, 40, "per pc", CAKE_SCHEME),
-    ("Detergent Cakes", "SEERA-YUVA-CAKE-BLUE", "Yuva Blue Detergent Cake", "Yuva", "170 g", "40 pcs / Box", "Box", 298.00, 40, "per pc", CAKE_SCHEME),
+    ("Detergent Cakes", "SEERA-YUVA-CAKE-BLUE", "Yuva Blue Detergent Cake", "Yuva", "200 g", "40 pcs / Box", "Box", 298.00, 40, "per pc", CAKE_SCHEME),
     ("Detergent Powders", "SEERA-POWDER-1KG", "Seera Detergent Powder", "Seera", "1 kg", "25 × 1 kg / Bag", "Bag", 1350.00, 25, "per kg", "1 pc / Bag"),
     ("Detergent Powders", "SEERA-SHINEPLUS-POWDER-1KG", "Shine Plus Detergent Powder", "Shine Plus", "1 kg", "25 × 1 kg / Bag", "Bag", SHINE_PER_KG * 1 * 25, 25, "per kg", "1 pc / Bag"),
     ("Detergent Powders", "SEERA-SHINEPLUS-POWDER-3KG", "Shine Plus Detergent Powder", "Shine Plus", "3 kg", "10 × 3 kg / Bag", "Bag", SHINE_PER_KG * 3 * 10, 10, "per pc", "1 pc / Bag"),

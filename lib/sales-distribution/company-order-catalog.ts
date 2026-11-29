@@ -76,7 +76,7 @@ export type CompanyOrderUnit = "PCS" | "BOX" | "BAG";
 export const COMPANY_ORDER_UNIT_OVERRIDES: Record<string, { orderUnit: CompanyOrderUnit; unitsPerOrderUnit?: number; rateBasis: string; basis?: "PACK_TOTAL" | "PER_PC" }> = {
   "SEERA-CAKE-BLUE": { orderUnit: "BOX", unitsPerOrderUnit: 40, rateBasis: "Rate per Box of 40 pcs (180g each)" },
   "SEERA-CAKE-WHITE": { orderUnit: "BOX", unitsPerOrderUnit: 40, rateBasis: "Rate per Box of 40 pcs (150g each)" },
-  "SEERA-YUVA-CAKE-BLUE": { orderUnit: "BOX", unitsPerOrderUnit: 40, rateBasis: "Rate per Box of 40 pcs (170g each)" },
+  "SEERA-YUVA-CAKE-BLUE": { orderUnit: "BOX", unitsPerOrderUnit: 40, rateBasis: "Rate per Box of 40 pcs (200g each)" },
   "SEERA-POWDER-1KG": { orderUnit: "BAG", unitsPerOrderUnit: 25, rateBasis: "Rate is for the full 25kg bag (25 x 1kg pcs) — confirmed against live governed price and real historical orders; NOT per kg/piece" },
   "SEERA-SHINEPLUS-POWDER-1KG": { orderUnit: "BAG", unitsPerOrderUnit: 25, rateBasis: "Rate is for the full 25kg bag (25 x 1kg pcs) — confirmed against live governed price and real historical orders; NOT per kg/piece" },
   "SEERA-SHINEPLUS-POWDER-3KG": { orderUnit: "BAG", unitsPerOrderUnit: 10, rateBasis: "Rate is for the full 10-pc pack — Founder explicit: NOT per piece" },

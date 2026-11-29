@@ -15,7 +15,7 @@ import { FoundationError } from "@/lib/foundation/errors";
 export async function correctSkuMasterFields(
   prisma: PrismaClient,
   actorId: string,
-  input: { skuCode: string; mrp?: number; unitsPerCase?: number; reason: string },
+  input: { skuCode: string; mrp?: number; unitsPerCase?: number; packSize?: number; reason: string },
 ) {
   await authorize(prisma, { actorId, permission: "master:manage" });
   const sku = await prisma.seeraSku.findFirst({ where: { code: input.skuCode } });
@@ -24,12 +24,16 @@ export async function correctSkuMasterFields(
     throw new FoundationError("INVALID_MRP", "MRP must be a positive value", 400);
   if (input.unitsPerCase != null && input.unitsPerCase <= 0)
     throw new FoundationError("INVALID_UNITS_PER_CASE", "unitsPerCase must be a positive value", 400);
+  if (input.packSize != null && !(input.packSize > 0))
+    throw new FoundationError("INVALID_PACK_SIZE", "packSize must be a positive value", 400);
   const data: Prisma.SeeraSkuUpdateInput = {};
   if (input.mrp != null) data.mrp = input.mrp;
   if (input.unitsPerCase != null) data.unitsPerCase = input.unitsPerCase;
+  // Pack weight/volume in the SKU's own unitType (Founder, 29-Nov: Yuva Detergent Cake is 200 g, not 170 g).
+  if (input.packSize != null) data.packSize = input.packSize;
   if (Object.keys(data).length === 0)
     throw new FoundationError("NO_FIELDS_TO_UPDATE", "At least one field must be supplied", 400);
-  const before = { mrp: sku.mrp.toString(), unitsPerCase: sku.unitsPerCase };
+  const before = { mrp: sku.mrp.toString(), unitsPerCase: sku.unitsPerCase, packSize: sku.packSize.toString() };
   const updated = await prisma.$transaction(async (tx) => {
     const result = await tx.seeraSku.update({ where: { id: sku.id }, data });
     await recordAudit(tx, {
@@ -39,7 +43,7 @@ export async function correctSkuMasterFields(
       entityId: sku.id,
       reason: input.reason,
       beforeState: before,
-      afterState: { mrp: result.mrp.toString(), unitsPerCase: result.unitsPerCase },
+      afterState: { mrp: result.mrp.toString(), unitsPerCase: result.unitsPerCase, packSize: result.packSize.toString() },
     });
     return result;
   });

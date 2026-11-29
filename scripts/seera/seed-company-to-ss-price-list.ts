@@ -47,7 +47,7 @@ const EFFECTIVE_FROM = new Date("2026-01-01");
 const SEERA_RATES: Array<{ code: string; packSize: number; unitType: string; unitsPerCase: number; rate: number }> = [
   { code: "SEERA-CAKE-BLUE", packSize: 180, unitType: "g", unitsPerCase: 40, rate: 298 },
   { code: "SEERA-CAKE-WHITE", packSize: 150, unitType: "g", unitsPerCase: 40, rate: 298 },
-  { code: "SEERA-YUVA-CAKE-BLUE", packSize: 170, unitType: "g", unitsPerCase: 40, rate: 298 },
+  { code: "SEERA-YUVA-CAKE-BLUE", packSize: 200, unitType: "g", unitsPerCase: 40, rate: 298 },
   { code: "SEERA-POWDER-1KG", packSize: 1, unitType: "kg", unitsPerCase: 1, rate: 56.5 },
   { code: "SEERA-SHINEPLUS-POWDER-1KG", packSize: 1, unitType: "kg", unitsPerCase: 1, rate: 46 },
   { code: "SEERA-SHINEPLUS-POWDER-3KG", packSize: 3, unitType: "kg", unitsPerCase: 10, rate: 1380 },
