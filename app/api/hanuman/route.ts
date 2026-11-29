@@ -4,7 +4,7 @@ import { catalog, draftBill, findParties, sendBill, type BillLine } from "@/lib/
 import { correctSkuMasterFields } from "@/lib/sales-distribution/catalog-master-service";
 import { prisma } from "@/lib/prisma";
 import { founderActorId } from "@/lib/hanuman/bill-service";
-import { RelayInputError, sendDocument, sendTemplateMessage, submitDocumentTemplate, templateStatus } from "@/lib/hanuman/wa-relay";
+import { phoneProfile, RelayInputError, sendDocument, sendPlainText, sendTemplateMessage, submitDocumentTemplate, templateStatus } from "@/lib/hanuman/wa-relay";
 
 /**
  * Hanuman (the Founder's WhatsApp AI chief of staff, a separate Netlify site) reads Seera's numbers
@@ -36,6 +36,8 @@ export async function POST(req: NextRequest) {
     // WhatsApp from Seera's own number (lib/hanuman/wa-relay.ts).
     if (body.op === "wa_send_document") return NextResponse.json(await sendDocument(b as never));
     if (body.op === "wa_send_template") return NextResponse.json(await sendTemplateMessage(b as never));
+    if (body.op === "wa_send_text") return NextResponse.json(await sendPlainText(b as never));
+    if (body.op === "wa_profile") return NextResponse.json(await phoneProfile());
     if (body.op === "wa_template_submit") return NextResponse.json(await submitDocumentTemplate(b as never));
     if (body.op === "wa_template_status") return NextResponse.json(await templateStatus(b.name));
     // SKU master correction asked by the Founder on WhatsApp (e.g. "Yuva 200g hai"): the same governed,

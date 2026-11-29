@@ -7,10 +7,14 @@
  *    inside the 24-hour window after the person last wrote to Seera's number.
  *  - wa_send_template: an approved template, optionally with a DOCUMENT header (the PDF), for people
  *    outside that window.
+ *  - wa_send_text (2026-11-29, "Seera ka har kaam Seera ke number se"): a plain text, only inside the
+ *    24-hour window (Meta refuses it outside); Hanuman's ordinary messages to Seera contacts.
+ *  - wa_profile: Seera's number (display number, verified name, quality, tier) and its approved
+ *    templates, so Hanuman can tell the Founder which number is used and pick a template.
  *  - wa_template_submit / wa_template_status: submit a template with a PDF header to Seera's WABA
  *    (the sample PDF is uploaded with Meta's resumable upload API) and read its status.
  */
-import { sendMedia, sendTemplate, waConfig } from "@/lib/seera-whatsapp/meta";
+import { fetchPhoneProfile, fetchTemplates, sendMedia, sendTemplate, sendText, waConfig } from "@/lib/seera-whatsapp/meta";
 
 const GRAPH = () => `https://graph.facebook.com/${process.env.WHATSAPP_GRAPH_VERSION || "v19.0"}`;
 
@@ -47,6 +51,23 @@ export async function sendTemplateMessage(input: { phone: unknown; name: unknown
     headerFormat: input.documentLink ? "DOCUMENT" : null, headerMediaUrl: input.documentLink ? httpsLink(input.documentLink) : null,
   });
   return { sent: true, messageId: id };
+}
+
+export async function sendPlainText(input: { phone: unknown; text: unknown }) {
+  const text = String(input.text ?? "").trim();
+  if (!text) throw new RelayInputError("text required");
+  if (text.length > 4096) throw new RelayInputError("text too long (max 4096)");
+  const id = await sendText(cleanPhone(input.phone), text);
+  return { sent: true, messageId: id };
+}
+
+export async function phoneProfile() {
+  const profile = await fetchPhoneProfile();
+  const templates = await fetchTemplates().catch(() => []);
+  return {
+    ...profile,
+    approvedTemplates: templates.filter((t) => t.status === "APPROVED").map((t) => ({ name: t.name, language: t.language, category: t.category })),
+  };
 }
 
 async function graphJson(url: string, init?: RequestInit) {
