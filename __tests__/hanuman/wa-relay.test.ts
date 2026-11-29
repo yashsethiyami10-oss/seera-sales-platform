@@ -6,7 +6,7 @@ describe("Seera WhatsApp relay for Hanuman", async () => {
   vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "seera-token");
   vi.stubEnv("WHATSAPP_BUSINESS_ACCOUNT_ID", "777");
   vi.stubEnv("META_APP_ID", "999");
-  const { sendDocument, sendTemplateMessage, submitDocumentTemplate, cleanPhone } = await import("@/lib/hanuman/wa-relay");
+  const { sendDocument, sendTemplateMessage, submitDocumentTemplate, cleanPhone, sendPlainText, phoneProfile } = await import("@/lib/hanuman/wa-relay");
   const calls: { url: string; body: any }[] = [];
   const stub = () => vi.stubGlobal("fetch", vi.fn(async (url: string, init?: any) => {
     const body = init?.body instanceof Uint8Array ? "<bytes>" : init?.body ? JSON.parse(init.body) : null;
@@ -14,7 +14,9 @@ describe("Seera WhatsApp relay for Hanuman", async () => {
     if (url.endsWith(".pdf")) return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 });
     if (url.includes("/999/uploads")) return Response.json({ id: "upload:1" });
     if (url.includes("upload:1")) return Response.json({ h: "HANDLE" });
+    if (url.includes("/message_templates?")) return Response.json({ data: [{ id: "a", name: "seera_distributor_intro", language: "hi", status: "APPROVED", category: "MARKETING" }, { id: "b", name: "draft_one", language: "hi", status: "PENDING" }] });
     if (url.includes("/message_templates")) return Response.json({ id: "t1", status: "PENDING" });
+    if (url.includes("/555?fields=")) return Response.json({ display_phone_number: "+91 98765 43210", verified_name: "Seera", quality_rating: "GREEN" });
     return Response.json({ messages: [{ id: "wamid.1" }] });
   }));
   afterEach(() => { calls.length = 0; vi.unstubAllGlobals(); });
@@ -51,5 +53,21 @@ describe("Seera WhatsApp relay for Hanuman", async () => {
     await expect(sendDocument({ phone: "9829546263", link: "http://insecure.example/x.pdf" })).rejects.toThrow(/https/);
     await expect(sendTemplateMessage({ phone: "9829546263", name: "Bad Name!" })).rejects.toThrow(/template/);
     expect(calls).toHaveLength(0);
+  });
+
+  it("sends a plain text from Seera's number (Hanuman's ordinary messages to Seera contacts)", async () => {
+    stub();
+    expect(await sendPlainText({ phone: "7742476081", text: "Namaste Nadeem ji" })).toEqual({ sent: true, messageId: "wamid.1" });
+    expect(calls[0]!.url).toContain("/555/messages");
+    expect(calls[0]!.body).toMatchObject({ to: "917742476081", type: "text", text: { body: "Namaste Nadeem ji" } });
+    await expect(sendPlainText({ phone: "7742476081", text: "  " })).rejects.toThrow(/text required/);
+    await expect(sendPlainText({ phone: "12", text: "hi" })).rejects.toThrow(/bad phone/);
+  });
+
+  it("reports Seera's number and only its approved templates", async () => {
+    stub();
+    const p = await phoneProfile();
+    expect(p.displayPhoneNumber).toBe("+91 98765 43210");
+    expect(p.approvedTemplates).toEqual([{ name: "seera_distributor_intro", language: "hi", category: "MARKETING" }]);
   });
 });
