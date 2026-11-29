@@ -18,7 +18,7 @@ export default function LegalLayout({ children }: Readonly<{ children: React.Rea
       </header>
       <main className={styles.content}>{children}</main>
       <footer className={styles.footer}>
-        <p>© {new Date().getFullYear()} Seera Detergent, a brand of AATMANIRBHAR MANUFACTURES (GSTIN 08GZNPS6419F1ZQ), Gangapur, Rajasthan 311801.</p>
+        <p>© {new Date().getFullYear()} Seera Detergent, a brand of AATMANIRBHAR MANUFACTURES, Proprietor: Yash Sethiya (GSTIN 08GZNPS6419F1ZQ), Gangapur, Rajasthan 311801.</p>
         <nav className={styles.footerNav}>
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Use</Link>

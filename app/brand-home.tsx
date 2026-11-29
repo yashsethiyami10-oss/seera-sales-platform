@@ -11,6 +11,7 @@ import styles from "./(legal)/legal.module.css";
 export const SEERA_LEGAL = {
   brand: "Seera Detergent",
   legalName: "AATMANIRBHAR MANUFACTURES",
+  proprietor: "Yash Sethiya",
   gstin: "08GZNPS6419F1ZQ",
   address: "Gangapur, District Bhilwara, Rajasthan 311801, India",
   whatsapp: "+91 82331 11316",
@@ -42,7 +43,7 @@ export default function BrandHome() {
       <main className={styles.content}>
         <h1>Seera Detergent</h1>
         <p>
-          Seera is a detergent and home-care brand of <strong>{SEERA_LEGAL.legalName}</strong>, made in
+          Seera is a detergent and home-care brand of <strong>{SEERA_LEGAL.legalName}</strong> (Proprietor: {SEERA_LEGAL.proprietor}), made in
           Gangapur, Rajasthan, and sold through super stockists, distributors and retailers across Rajasthan
           and Uttar Pradesh.
         </p>
@@ -55,14 +56,14 @@ export default function BrandHome() {
         </p>
         <h2>Contact</h2>
         <p>
-          {SEERA_LEGAL.legalName} (brand: {SEERA_LEGAL.brand})<br />
+          {SEERA_LEGAL.legalName} (brand: {SEERA_LEGAL.brand}), Proprietor: {SEERA_LEGAL.proprietor}<br />
           {SEERA_LEGAL.address}<br />
           WhatsApp: <a href={SEERA_LEGAL.whatsappLink}>{SEERA_LEGAL.whatsapp}</a><br />
           GSTIN: {SEERA_LEGAL.gstin}
         </p>
       </main>
       <footer className={styles.footer}>
-        <p>© {new Date().getFullYear()} Seera Detergent, a brand of {SEERA_LEGAL.legalName}.</p>
+        <p>© {new Date().getFullYear()} Seera Detergent, a brand of {SEERA_LEGAL.legalName} (Proprietor: {SEERA_LEGAL.proprietor}).</p>
         <nav className={styles.footerNav}>
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Use</Link>
