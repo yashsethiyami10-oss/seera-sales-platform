@@ -4,10 +4,10 @@ import s from "./brand-home.module.css";
 
 /**
  * Public face of seeradetergent.in for visitors who are not signed in (redesigned 2026-12-06 on the
- * Founder's instruction: a professional brand page with 3D detergent animation, full details, the
- * customer-care number, and staff / sales logins). Meta reviews the WhatsApp display name "Seera"
- * against this website, so the brand, the legal entity behind it and how to reach it stay on the page
- * (legal line in the footer, once, small). Legal details: Seera's COMPANY billing profile.
+ * Founder's instruction: real product photos, 3D detergent animation, full details, customer care,
+ * staff / sales logins). Meta reviews the WhatsApp display name "Seera" against this website, so the
+ * brand, the legal entity behind it and how to reach it stay on the page (legal line in the footer,
+ * once, small). Product photos and pack sizes / MRP: Seera · MUV Product Catalogue 2026.
  */
 export const SEERA_LEGAL = {
   brand: "Seera Detergent",
@@ -23,27 +23,36 @@ export const SEERA_LEGAL = {
 
 const WA_DEALER = `${SEERA_LEGAL.whatsappLink}?text=${encodeURIComponent("Namaste Seera team, mujhe distributor / retailer banna hai. Mera naam aur town: ")}`;
 
-const PRODUCTS = [
-  { name: "Seera Jumbo Blue", hi: "सीरा जंबो ब्लू", kind: "Detergent cake", size: "180 g", mrp: "₹10", tone: "blue", note: "Ziddi daag par bhaari: bharpoor jhaag, hand aur bucket wash" },
-  { name: "Seera White", hi: "सीरा व्हाइट", kind: "Detergent cake", size: "160 g", mrp: "₹10", tone: "white", note: "Safed kapdon ki chamak, haath par naram" },
-  { name: "Yuva", hi: "युवा", kind: "Detergent cake", size: "170 g", mrp: "₹10", tone: "green", note: "Roz ki dhulai ka bharosemand saathi" },
-  { name: "Sarv Shaktiman Powder", hi: "सर्व शक्तिमान पाउडर", kind: "Detergent powder", size: "1 kg", mrp: "₹75", tone: "red", note: "Machine aur bucket, dono ke liye taqatwar safai" },
-  { name: "Aatmanirbhar Powder", hi: "आत्मनिर्भर पाउडर", kind: "Washing powder", size: "120 g", mrp: "₹10", tone: "navy", note: "₹10 mein poori dhulai: kirana counter ka best-seller" },
-  { name: "Shine Plus", hi: "शाइन प्लस", kind: "Detergent powder", size: "1 · 3 · 5 kg", mrp: "from ₹70", tone: "gold", note: "Family pack: kam daam, zyada dhulai" },
-  { name: "Seera Bartan Tub", hi: "सीरा बर्तन टब", kind: "Dishwash bar", size: "300 g", mrp: "₹20", tone: "lime", note: "Chikna pan aur jale daag, ek ragad mein saaf" },
+type Product = { name: string; kind: string; sizes: string; note: string; img: string; w: number; h: number; photo?: boolean; tone: string };
+const PRODUCTS: Product[] = [
+  { name: "Seera Jumbo Blue", kind: "Detergent cake", sizes: "180 g · MRP ₹10", note: "Ziddi daag par bhaari: hand aur bucket wash", img: "/products/seera-jumbo-blue.jpg", w: 558, h: 356, photo: true, tone: "blue" },
+  { name: "Seera White", kind: "Detergent cake", sizes: "160 g · MRP ₹10", note: "Safed kapdon ki roz ki chamak", img: "/products/seera-white.jpg", w: 556, h: 356, photo: true, tone: "white" },
+  { name: "Yuva", kind: "Detergent cake", sizes: "210 g · MRP ₹10", note: "Sabse bada bar, ₹10 mein", img: "/products/yuva.jpg", w: 556, h: 356, photo: true, tone: "white" },
+  { name: "Sarv Shaktiman Powder", kind: "Detergent powder", sizes: "1 kg · MRP ₹75", note: "Machine aur bucket, dono ke liye", img: "/products/sarv-shaktiman-powder.png", w: 402, h: 518, tone: "red" },
+  { name: "Aatmanirbhar Powder", kind: "Detergent powder", sizes: "120 g ₹10 · 300 g ₹20", note: "Pocket-friendly roz ke packs", img: "/products/aatmanirbhar-powder.png", w: 468, h: 659, tone: "navy" },
+  { name: "Shine Plus", kind: "Washing powder", sizes: "1 kg ₹70 · 3 kg ₹250 · 5 kg ₹450", note: "Whites aur colours, family packs", img: "/products/shine-plus.png", w: 461, h: 725, tone: "sky" },
+  { name: "Seera Bartan Tub", kind: "Dishwash tub", sizes: "300 g ₹20 · 500 g ₹35", note: "Chamakte bartan, kam kharche mein", img: "/products/bartan-tub.png", w: 830, h: 371, tone: "lime" },
+];
+
+const CAROUSEL = [
+  { src: "/products/sarv-shaktiman-powder.png", w: 402, h: 518, alt: "Seera Sarv Shaktiman detergent powder 1 kg" },
+  { src: "/products/yuva-cut.png", w: 631, h: 279, alt: "Yuva detergent cake" },
+  { src: "/products/shine-plus.png", w: 461, h: 725, alt: "Shine Plus washing powder" },
+  { src: "/products/bartan-tub.png", w: 830, h: 371, alt: "Seera Bartan Tub dishwash" },
+  { src: "/products/aatmanirbhar-powder.png", w: 468, h: 659, alt: "Aatmanirbhar detergent powder" },
 ];
 
 const WHY = [
   { icon: "🫧", title: "Bharpoor jhaag", text: "Thode se mein zyada jhaag: har ragad mein asar dikhe." },
   { icon: "💪", title: "Ziddi daag par bhaari", text: "Mitti, tel, chai, haldi: Sarv Shaktiman formula sab par kaam kare." },
   { icon: "₹", title: "₹10 se shuru", text: "Har ghar ki pahunch mein: kirana counter pe tez bikne wale packs." },
-  { icon: "🏭", title: "Apni factory, Rajasthan", text: "Gangapur (Bhilwara) mein bana, taaza maal aur steady supply." },
+  { icon: "🎁", title: "Har mahine scheme", text: "Distributor aur retailer ke liye har mahine naya trade offer." },
 ];
 
 const STEPS = [
   { n: "1", title: "Call ya WhatsApp karein", text: "Apna naam, town aur supply area batayein." },
   { n: "2", title: "Rate list + scheme paayein", text: "Aapke area ke liye distributor margin aur har mahine ki scheme." },
-  { n: "3", title: "Pehla order, tez delivery", text: "Factory se seedha maal, retailer launch mein poori madad." },
+  { n: "3", title: "Pehla order, tez delivery", text: "Seedha company se maal, retailer launch mein poori madad." },
 ];
 
 const GALLERY = [
@@ -53,39 +62,55 @@ const GALLERY = [
   { src: "/whatsapp/seera-07-offer.jpg", alt: "Seera retailer offer" },
 ];
 
+const TICKER = ["सीरा", "सर्व शक्तिमान", "₹10 से शुरू", "भरपूर झाग", "ज़िद्दी दाग़ पर भारी", "Seera", "Shine Plus", "आत्मनिर्भर", "युवा"];
+
 function Bubbles() {
   return (
     <div className={s.bubbles} aria-hidden>
-      {Array.from({ length: 18 }, (_, i) => <span key={i} style={{ ["--i" as string]: i }} />)}
+      {Array.from({ length: 22 }, (_, i) => <span key={i} style={{ ["--i" as string]: i }} />)}
     </div>
   );
 }
 
-function Cake3D() {
+/** 3D carousel of the real packs, spinning on a glowing pedestal with foam. */
+function Showcase() {
   return (
     <div className={s.stage} aria-hidden>
       <div className={s.halo} />
       <div className={s.ring} />
-      <div className={s.cake}>
-        <div className={`${s.face} ${s.front}`}>
-          <span className={s.burst}>₹10</span>
-          <span className={s.packLogo}>सीरा</span>
-          <span className={s.packJumbo}>JUMBO</span>
-          <span className={s.packSub}>Detergent Cake · 180 g</span>
-        </div>
-        <div className={`${s.face} ${s.back}`}><span className={s.packLogo}>सीरा</span><span className={s.packSub}>सर्व शक्तिमान</span></div>
-        <div className={`${s.face} ${s.right}`}><span className={s.sideLogo}>सीरा</span></div>
-        <div className={`${s.face} ${s.left}`}><span className={s.sideLogo}>सीरा</span></div>
-        <div className={`${s.face} ${s.top}`} />
-        <div className={`${s.face} ${s.bottom}`} />
+      <div className={s.carousel}>
+        {CAROUSEL.map((c, i) => (
+          <div key={c.src} className={s.slot} style={{ ["--n" as string]: i, ["--count" as string]: CAROUSEL.length }}>
+            <Image src={c.src} alt="" width={c.w} height={c.h} sizes="260px" priority={i < 2} />
+          </div>
+        ))}
       </div>
-      <div className={s.pouch}>
-        <span className={s.pouchLogo}>सीरा</span>
-        <span className={s.pouchName}>सर्व शक्तिमान</span>
-        <span className={s.pouchSize}>1 kg</span>
-      </div>
-      <div className={s.foam}>{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</div>
+      <div className={s.foam}>{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</div>
       <div className={s.pedestal} />
+      <span className={s.priceBurst}>सिर्फ़<b>₹10</b>से शुरू</span>
+    </div>
+  );
+}
+
+/** Seera's signature: a stained shirt washed clean by a sweeping foam wave, on loop. */
+function StainWash() {
+  const shirt = "M60 20 L95 8 Q120 26 145 8 L180 20 L215 60 L190 82 L178 72 L178 190 L62 190 L62 72 L50 82 L25 60 Z";
+  return (
+    <div className={s.wash} aria-hidden>
+      <svg viewBox="0 0 240 200" className={s.shirt}>
+        <defs><clipPath id="shirtClip"><path d={shirt} /></clipPath></defs>
+        <path d={shirt} fill="#ffffff" stroke="#c9d6ff" strokeWidth="3" />
+        <g clipPath="url(#shirtClip)" className={s.stains}>
+          <ellipse cx="100" cy="95" rx="22" ry="16" fill="#8a5a2b" opacity=".75" />
+          <ellipse cx="150" cy="135" rx="18" ry="12" fill="#c58a1a" opacity=".7" />
+          <ellipse cx="118" cy="160" rx="12" ry="9" fill="#5b3b1c" opacity=".6" />
+          <ellipse cx="160" cy="80" rx="9" ry="7" fill="#9b2c2c" opacity=".55" />
+        </g>
+        <g clipPath="url(#shirtClip)"><rect className={s.cleanSweep} x="-240" y="0" width="240" height="200" fill="#ffffff" /></g>
+        <path d={shirt} fill="none" stroke="#c9d6ff" strokeWidth="3" />
+      </svg>
+      <div className={s.waveFoam}>{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}</div>
+      <span className={s.sparkle} />
     </div>
   );
 }
@@ -124,8 +149,8 @@ export default function BrandHome() {
             <p className={s.eyebrow}><span />Seera Detergent · Sarv Shaktiman</p>
             <h1>Ziddi daag par <em>bhaari</em>,<br />har ghar ki <em>pehchaan</em>.</h1>
             <p className={s.lead}>
-              Detergent cake, powder aur dishwash: ek brand, poori safai. ₹10 se shuru, Rajasthan ki apni factory se,
-              super stockist, distributor aur retailer network ke through.
+              Detergent cake, powder aur bartan tub: ek brand, poori safai. ₹10 se shuru, super stockist, distributor
+              aur retailer network ke through har dukaan tak.
             </p>
             <div className={s.ctaRow}>
               <a className={s.ctaGold} href={WA_DEALER}>Distributor baniye →</a>
@@ -135,8 +160,14 @@ export default function BrandHome() {
               <li>🫧 Bharpoor jhaag</li><li>✋ Hand &amp; bucket wash</li><li>₹10 packs</li>
             </ul>
           </div>
-          <Cake3D />
+          <Showcase />
         </section>
+
+        <div className={s.ticker} aria-hidden>
+          <div className={s.tickerTrack}>
+            {[...TICKER, ...TICKER, ...TICKER].map((t, i) => <span key={i}>{t}<b>✦</b></span>)}
+          </div>
+        </div>
 
         <section className={s.strip} aria-label="Seera at a glance">
           <div><b>7</b><span>products in the range</span></div>
@@ -148,25 +179,39 @@ export default function BrandHome() {
         <section id="products" className={s.section}>
           <p className={s.kicker}>Seera Range 2026</p>
           <h2>Ek brand, <em>poori safai</em></h2>
-          <p className={s.sub}>Kirana counter ki poori shelf: cake, powder aur bartan bar.</p>
+          <p className={s.sub}>Kirana counter ki poori shelf: cake, powder aur bartan tub.</p>
           <div className={s.grid}>
-            {PRODUCTS.map((p) => (
-              <article key={p.name} className={`${s.card} ${s[`tone_${p.tone}`]}`}>
-                <div className={s.cardArt} aria-hidden>
-                  <div className={s.miniPack}><span>{p.hi}</span></div>
+            {PRODUCTS.map((p, i) => (
+              <article key={p.name} className={`${s.card} ${s[`tone_${p.tone}`]}`} style={{ ["--d" as string]: i }}>
+                <div className={`${s.cardArt} ${p.photo ? s.cardPhoto : ""}`}>
+                  <Image src={p.img} alt={`${p.name} ${p.kind}`} width={p.w} height={p.h} sizes="(max-width: 600px) 90vw, 300px" />
                 </div>
                 <div className={s.cardBody}>
                   <p className={s.cardKind}>{p.kind}</p>
                   <h3>{p.name}</h3>
                   <p className={s.cardNote}>{p.note}</p>
-                  <div className={s.cardMeta}><span>{p.size}</span><strong>MRP {p.mrp}</strong></div>
+                  <div className={s.cardMeta}><strong>{p.sizes}</strong></div>
                 </div>
               </article>
             ))}
           </div>
         </section>
 
-        <section id="why" className={`${s.section} ${s.why}`}>
+        <section className={`${s.section} ${s.washSection}`}>
+          <div className={s.washCopy}>
+            <p className={s.kicker}>Ek ragad, daag gayab</p>
+            <h2>Daag <em>dikhe</em>, Seera <em>mitaye</em></h2>
+            <p className={s.sub}>Chai, haldi, mitti ya tel: Seera ka jhaag kapde ke andar tak jaakar daag uthata hai, aur kapda rehta hai chamakdaar.</p>
+            <ul className={s.washList}>
+              <li><b>01</b>Jhaag daag tak pahunche</li>
+              <li><b>02</b>Ziddi daag dheela pade</li>
+              <li><b>03</b>Ek ragad, kapda chamke</li>
+            </ul>
+          </div>
+          <StainWash />
+        </section>
+
+        <section id="why" className={s.section}>
           <p className={s.kicker}>Kyun Seera</p>
           <h2>Daam kam, <em>asar zyada</em></h2>
           <div className={s.whyGrid}>
@@ -206,12 +251,10 @@ export default function BrandHome() {
             </div>
           </div>
           <div className={s.partnerArt} aria-hidden>
-            <div className={s.shelf}>
-              <span className={`${s.box} ${s.b1}`}>सीरा</span>
-              <span className={`${s.box} ${s.b2}`}>सर्व शक्तिमान</span>
-              <span className={`${s.box} ${s.b3}`}>आत्मनिर्भर</span>
-              <span className={`${s.box} ${s.b4}`}>युवा</span>
-            </div>
+            <Image className={s.pa1} src="/products/shine-plus.png" alt="" width={461} height={725} sizes="200px" />
+            <Image className={s.pa2} src="/products/sarv-shaktiman-powder.png" alt="" width={402} height={518} sizes="200px" />
+            <Image className={s.pa3} src="/products/aatmanirbhar-powder.png" alt="" width={468} height={659} sizes="200px" />
+            <Image className={s.pa4} src="/products/bartan-tub.png" alt="" width={830} height={371} sizes="260px" />
           </div>
         </section>
 
@@ -220,13 +263,11 @@ export default function BrandHome() {
             <h2>Customer care</h2>
             <p>Koi bhi sawaal, order ya shikayat: seedha call karein.</p>
             <a className={s.bigPhone} href={SEERA_LEGAL.careLink}>📞 {SEERA_LEGAL.careDisplay}</a>
-            <p className={s.small}>Subah 9 se shaam 7 baje tak</p>
           </div>
           <div className={s.contactCard}>
             <h2>Trade &amp; distributor enquiry</h2>
             <p>WhatsApp par naam, town aur supply area bhejiye.</p>
             <a className={s.waBtn} href={WA_DEALER}>WhatsApp {SEERA_LEGAL.whatsapp}</a>
-            <p className={s.small}>Factory: {SEERA_LEGAL.address}</p>
           </div>
           <div className={s.contactCard}>
             <h2>Team login</h2>
