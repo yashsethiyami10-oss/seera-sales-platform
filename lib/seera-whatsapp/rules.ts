@@ -231,3 +231,20 @@ export function pickAutoReply<T extends AutoRule>(rules: T[], text: string | nul
   }
   return null;
 }
+
+// A WhatsApp Business "away"/greeting auto-reply from the other side (e.g. "Thank you for contacting
+// X Distributors. We will get back to you shortly"). Answering it with our own bot starts a
+// bot-to-bot loop and shows a lead a menu nobody asked for (Founder, 2026-12-06, msg 912).
+const BUSINESS_AUTO_REPLY = [
+  /thank(s| you)? for (contacting|reaching|your message|messaging|connecting)/i,
+  /we (will|'ll) (get back|respond|reply|revert|contact)/i,
+  /(currently|presently) (unavailable|away|closed|not available)/i,
+  /(out of office|away message|auto[- ]?reply|automated (message|reply|response))/i,
+  /(business|office|working) hours/i,
+  /संपर्क करने के लिए धन्यवाद/,
+  /(जल्द|शीघ्र) (ही )?(आपसे )?(संपर्क|जवाब)/,
+];
+export function looksLikeBusinessAutoReply(text: string | null | undefined): boolean {
+  const t = (text ?? "").trim();
+  return t.length >= 20 && BUSINESS_AUTO_REPLY.some((re) => re.test(t));
+}
