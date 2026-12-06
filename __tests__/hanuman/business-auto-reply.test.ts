@@ -14,3 +14,12 @@ describe("looksLikeBusinessAutoReply", () => {
     expect(looksLikeBusinessAutoReply(null)).toBe(false);
   });
 });
+
+import { isHanumanLead } from "@/lib/hanuman/lead-marks";
+describe("isHanumanLead", () => {
+  it("treats the 12 leads sent before the marker as Hanuman leads without a DB row", async () => {
+    const db = { seeraWaInboxMessage: { findFirst: async () => null } } as never;
+    expect(await isHanumanLead(db, "917007437145")).toBe(true);
+    expect(await isHanumanLead(db, "919999999999")).toBe(false);
+  });
+});
