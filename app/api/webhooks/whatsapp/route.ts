@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/database/client";
 import { recordAudit } from "@/lib/foundation/audit-service";
 import { enforceRateLimit } from "@/lib/foundation/rate-limit";
+import { forwardInboundToHanuman } from "@/lib/hanuman/forward-inbound";
 
 /**
  * Seera's own dedicated WhatsApp Cloud API webhook — GET handles Meta's one-time subscription
@@ -141,6 +142,10 @@ export async function POST(request: Request) {
     // still a 200 (Meta must not retry-storm a failure that's on our side), logged for follow-up.
     console.error("whatsapp_webhook.processing_failed", { error: error instanceof Error ? error.message : String(error) });
   }
+
+  // Replies and button taps also go to Hanuman (Founder's Seera lane). Only after the signature
+  // check above, and never able to change Seera's own handling or the 200 to Meta.
+  await forwardInboundToHanuman(rawBody, body);
 
   return new NextResponse(null, { status: 200 });
 }
