@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </ul>
         <div className={styles.trust}><span>🔒 Secure role access</span><span>English + हिन्दी</span></div>
       </section>
-      <section className={styles.panel}>{as ? <p style={{ margin: "0 0 12px", fontWeight: 700, color: "#1430b4" }}>{as}</p> : null}<LoginForm /></section>
+      <section className={styles.panel}>{as ? <p style={{ margin: "0 auto 14px", width: "fit-content", fontWeight: 700, fontSize: 14, color: "#fff", background: "#b91c1c", padding: "6px 14px", borderRadius: 999 }}>{as}</p> : null}<LoginForm /></section>
     </main>
   );
 }

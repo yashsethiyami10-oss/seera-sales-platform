@@ -131,7 +131,7 @@
 .tone_blue { --art: linear-gradient(135deg, #1e56ff, #061a7a); --pack: linear-gradient(135deg, #2d5bff, #0b2fb0); }
 .tone_white { --art: linear-gradient(135deg, #8fd0ff, #2d5bff); --pack: linear-gradient(135deg, #ffffff, #dfe9ff); --packInk: var(--red); }
 .tone_green { --art: linear-gradient(135deg, #1fa36b, #0b5c3a); --pack: linear-gradient(135deg, #ffffff, #e5fff2); --packInk: #0b7a4b; }
-.tone_red { --art: linear-gradient(135deg, #f0574c, #9e1d16); --pack: linear-gradient(160deg, #ffffff 40%, #e2463c 41%); --packInk: var(--red); }
+.tone_red { --art: linear-gradient(135deg, #f0574c, #9e1d16); --pack: linear-gradient(135deg, #ffffff, #ffe3e0); --packInk: var(--red); }
 .tone_navy { --art: linear-gradient(135deg, #2b3f9e, #0d1440); --pack: linear-gradient(135deg, #ffffff, #dce6ff); --packInk: var(--blue-700); }
 .tone_gold { --art: linear-gradient(135deg, #ffc93c, #e07a00); --pack: linear-gradient(135deg, #ffffff, #fff1c9); --packInk: #b45a00; }
 .tone_lime { --art: linear-gradient(135deg, #8fd14f, #3d8a1c); --pack: linear-gradient(135deg, #e9ffd6, #bfe89a); --packInk: #2e6a12; }
