@@ -4,6 +4,7 @@ import { effectivePermissions } from "@/lib/foundation/authorization-service";
 import { recordAudit } from "@/lib/foundation/audit-service";
 import { FoundationError } from "@/lib/foundation/errors";
 import { normalizeIndianMobile } from "@/lib/messaging/phone";
+import { isHanumanLead } from "@/lib/hanuman/lead-marks";
 import { fetchTemplates, MetaApiError, sendInteractive, sendMedia, sendTemplate, sendText } from "./meta";
 import { cleanCity, groupAreas, normalizeState, resolveArea, stateKeyOf } from "./areas";
 import {
@@ -23,6 +24,7 @@ import {
   type VariableMapping,
   type VariableSource,
   withinServiceWindow,
+  looksLikeBusinessAutoReply,
 } from "./rules";
 
 // Seera WhatsApp Hub engine. Founder/Admin only (notifications:manage). Every send passes the
@@ -826,6 +828,8 @@ export async function autoReply(db: PrismaClient, ctx: InboundCtx, now = new Dat
   const rows = await loadAutoReplies(db);
   const cfg = rows.find((r) => r.kind === "CONFIG");
   if (cfg && !cfg.active) return { sent: false, reason: "AUTO_REPLY_OFF" };
+  if (!ctx.keyword && looksLikeBusinessAutoReply(ctx.text)) return { sent: false, reason: "BUSINESS_AUTO_REPLY" };
+  if (!ctx.keyword && (await isHanumanLead(db, ctx.phone))) return { sent: false, reason: "HANUMAN_LEAD" };
   const human = await db.seeraWaInboxMessage.findFirst({ where: { phone: ctx.phone, direction: "OUT", sentById: { not: null }, createdAt: { gte: new Date(now.getTime() - HUMAN_QUIET_MS) } }, select: { id: true } });
   if (human) return { sent: false, reason: "TEAM_IS_CHATTING" };
   let rule = ctx.keyword ? rows.find((r) => r.kind === ctx.keyword && r.active) : null;

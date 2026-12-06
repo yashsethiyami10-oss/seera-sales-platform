@@ -4,6 +4,7 @@ import { catalog, draftBill, findParties, sendBill, type BillLine } from "@/lib/
 import { correctSkuMasterFields } from "@/lib/sales-distribution/catalog-master-service";
 import { prisma } from "@/lib/prisma";
 import { founderActorId } from "@/lib/hanuman/bill-service";
+import { markHanumanLead } from "@/lib/hanuman/lead-marks";
 import { phoneProfile, RelayInputError, sendDocument, sendPlainText, sendTemplateMessage, submitDocumentTemplate, templateStatus } from "@/lib/hanuman/wa-relay";
 
 /**
@@ -35,8 +36,22 @@ export async function POST(req: NextRequest) {
     if (body.op === "bill_catalog") return NextResponse.json(await catalog());
     // WhatsApp from Seera's own number (lib/hanuman/wa-relay.ts).
     if (body.op === "wa_send_document") return NextResponse.json(await sendDocument(b as never));
-    if (body.op === "wa_send_template") return NextResponse.json(await sendTemplateMessage(b as never));
-    if (body.op === "wa_send_text") return NextResponse.json(await sendPlainText(b as never));
+    if (body.op === "wa_send_template") {
+      const r = await sendTemplateMessage(b as never);
+      await markHanumanLead(prisma, b.phone, `[Hanuman] template ${String(b.name).slice(0, 80)}`).catch(() => null);
+      return NextResponse.json(r);
+    }
+    if (body.op === "wa_send_text") {
+      const r = await sendPlainText(b as never);
+      await markHanumanLead(prisma, b.phone, `[Hanuman] ${String(b.text).slice(0, 3900)}`).catch(() => null);
+      return NextResponse.json(r);
+    }
+    // Leads Hanuman already messaged before this marker existed: the Hub's auto-reply stays quiet for them.
+    if (body.op === "wa_mark_leads" && Array.isArray(b.phones)) {
+      const marked: string[] = [];
+      for (const p of b.phones.slice(0, 500)) { const ph = await markHanumanLead(prisma, p, "[Hanuman lead: auto-reply off, team calls]"); if (ph) marked.push(ph); }
+      return NextResponse.json({ marked: marked.length });
+    }
     if (body.op === "wa_profile") return NextResponse.json(await phoneProfile());
     if (body.op === "wa_template_submit") return NextResponse.json(await submitDocumentTemplate(b as never));
     if (body.op === "wa_template_status") return NextResponse.json(await templateStatus(b.name));
