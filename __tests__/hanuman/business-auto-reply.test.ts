@@ -23,3 +23,16 @@ describe("isHanumanLead", () => {
     expect(await isHanumanLead(db, "919999999999")).toBe(false);
   });
 });
+
+import { looksLikeAdEnquiry } from "@/lib/seera-whatsapp/rules";
+describe("looksLikeAdEnquiry", () => {
+  it("catches the click-to-WhatsApp ad's prefilled message, English and Hindi", () => {
+    expect(looksLikeAdEnquiry("Hello! Can I get more info on this?")).toBe(true);
+    expect(looksLikeAdEnquiry("नमस्ते! क्या मुझे इस बारे में और पता चल सकता है?")).toBe(true);
+  });
+  it("leaves ordinary messages to the menu", () => {
+    expect(looksLikeAdEnquiry("Hello")).toBe(false);
+    expect(looksLikeAdEnquiry("रेट लिस्ट भेजो")).toBe(false);
+    expect(looksLikeAdEnquiry(null)).toBe(false);
+  });
+});
