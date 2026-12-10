@@ -4,7 +4,7 @@ import { effectivePermissions } from "@/lib/foundation/authorization-service";
 import { recordAudit } from "@/lib/foundation/audit-service";
 import { FoundationError } from "@/lib/foundation/errors";
 import { normalizeIndianMobile } from "@/lib/messaging/phone";
-import { isHanumanLead } from "@/lib/hanuman/lead-marks";
+import { isHanumanLead, markHanumanLead } from "@/lib/hanuman/lead-marks";
 import { fetchTemplates, MetaApiError, sendInteractive, sendMedia, sendTemplate, sendText } from "./meta";
 import { cleanCity, groupAreas, normalizeState, resolveArea, stateKeyOf } from "./areas";
 import {
@@ -25,6 +25,7 @@ import {
   type VariableSource,
   withinServiceWindow,
   looksLikeBusinessAutoReply,
+  looksLikeAdEnquiry,
 } from "./rules";
 
 // Seera WhatsApp Hub engine. Founder/Admin only (notifications:manage). Every send passes the
@@ -829,6 +830,12 @@ export async function autoReply(db: PrismaClient, ctx: InboundCtx, now = new Dat
   const cfg = rows.find((r) => r.kind === "CONFIG");
   if (cfg && !cfg.active) return { sent: false, reason: "AUTO_REPLY_OFF" };
   if (!ctx.keyword && looksLikeBusinessAutoReply(ctx.text)) return { sent: false, reason: "BUSINESS_AUTO_REPLY" };
+  // A click-to-WhatsApp ad enquiry: Hanuman answers it. Marking the number keeps the menu away from
+  // the person's later messages too (their answers, "Officer", a resume).
+  if (!ctx.keyword && looksLikeAdEnquiry(ctx.text)) {
+    await markHanumanLead(db, ctx.phone, "Ad enquiry: Hanuman sends the details; menu auto-reply off for this number.");
+    return { sent: false, reason: "AD_ENQUIRY" };
+  }
   if (!ctx.keyword && (await isHanumanLead(db, ctx.phone))) return { sent: false, reason: "HANUMAN_LEAD" };
   const human = await db.seeraWaInboxMessage.findFirst({ where: { phone: ctx.phone, direction: "OUT", sentById: { not: null }, createdAt: { gte: new Date(now.getTime() - HUMAN_QUIET_MS) } }, select: { id: true } });
   if (human) return { sent: false, reason: "TEAM_IS_CHATTING" };

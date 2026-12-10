@@ -232,3 +232,25 @@ export async function removeRole(prisma: PrismaClient, actorId: string, userId: 
   await recordAudit(prisma, { actorId, action: "role.remove", entityType: "UserRoleAssignment", entityId: assignment.id, reason, beforeState: { roleCode, status: "ACTIVE" }, afterState: { status: "REVOKED" } });
   return updated;
 }
+
+// Hanuman (Founder on WhatsApp, 8 Dec 2026: "New id password banana hai ess ladke ka, sales executive
+// ke post hai, tum he banake dedo"): an employee login for the field team, by name + mobile. Same
+// governed path as provisionPartnerLogin (createUser + assignRole, audited, run as the Founder), but
+// for employee roles only and with no party membership. Login works by mobile or email + password;
+// the temporary password is returned once and never stored in plaintext.
+const EMPLOYEE_ROLE_CODES = ["SALES_EXECUTIVE", "SALES_MANAGER"] as const;
+const employeeInput = z.object({
+  name: z.string().trim().min(2).max(120),
+  mobile: z.string().transform((v) => v.replace(/\D/g, "").slice(-10)).pipe(z.string().regex(/^[6-9]\d{9}$/)),
+  roleCode: z.enum(EMPLOYEE_ROLE_CODES).default("SALES_EXECUTIVE"),
+});
+export async function provisionEmployeeLogin(prisma: PrismaClient, actorId: string, input: unknown) {
+  const data = employeeInput.parse(input);
+  const taken = await prisma.user.findFirst({ where: { phone: data.mobile }, select: { name: true } });
+  if (taken) throw new FoundationError("MOBILE_ALREADY_REGISTERED", `Mobile ${data.mobile} already belongs to ${taken.name ?? "another user"}`, 409);
+  const temporaryPassword = generateTemporaryPassword();
+  const user = await createUser(prisma, actorId, { email: `emp.${data.mobile}@seera.local`, name: data.name, password: temporaryPassword });
+  await prisma.user.update({ where: { id: user.id }, data: { phone: data.mobile } });
+  await assignRole(prisma, actorId, user.id, data.roleCode, "Employee login created by Hanuman on the Founder's instruction");
+  return { userId: user.id, name: user.name, email: user.email, mobile: data.mobile, roleCode: data.roleCode, temporaryPassword };
+}

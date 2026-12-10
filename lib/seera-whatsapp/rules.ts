@@ -244,6 +244,15 @@ const BUSINESS_AUTO_REPLY = [
   /संपर्क करने के लिए धन्यवाद/,
   /(जल्द|शीघ्र) (ही )?(आपसे )?(संपर्क|जवाब)/,
 ];
+// The prefilled first message of a Meta click-to-WhatsApp ad ("Hello! Can I get more info on this?",
+// and its Hindi form). These people answered the Seera sales-job ad: Hanuman sends them the job
+// details, so the order / rate-list menu must not go to them (Founder, 2026-12-08, msg 1251).
+const AD_ENQUIRY = [/can i get more info(rmation)? on this/i, /इस बारे में (और )?(ज़्यादा |ज्यादा )?(पता|जानकारी)/];
+export function looksLikeAdEnquiry(text: string | null | undefined): boolean {
+  const t = (text ?? "").trim();
+  return t.length > 0 && AD_ENQUIRY.some((re) => re.test(t));
+}
+
 export function looksLikeBusinessAutoReply(text: string | null | undefined): boolean {
   const t = (text ?? "").trim();
   return t.length >= 20 && BUSINESS_AUTO_REPLY.some((re) => re.test(t));

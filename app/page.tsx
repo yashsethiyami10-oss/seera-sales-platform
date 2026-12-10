@@ -6,7 +6,7 @@ import BrandHome from "./brand-home";
 
 export const metadata = {
   title: "Seera Detergent: a brand of AATMANIRBHAR MANUFACTURES",
-  description: "Seera detergent cakes and powder from Gangapur, Rajasthan. Distributor and retailer enquiries on WhatsApp +91 82331 11316.",
+  description: "Seera detergent cakes, powder and dishwash from Gangapur, Rajasthan. Customer care +91 89053 40449. Distributor and retailer enquiries on WhatsApp +91 82331 11316.",
   robots: { index: true, follow: true },
 };
 
