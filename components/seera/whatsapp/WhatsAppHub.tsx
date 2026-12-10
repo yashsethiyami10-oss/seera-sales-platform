@@ -21,7 +21,29 @@ type Boot = {
   config: { problems: string[]; connected: boolean };
 };
 type Thread = { phone: string; name: string | null; partyType: string | null; lastText: string | null; lastAt: string; unread: number; optedOut: boolean; needsAttention?: string | null };
-type ThreadDetail = { phone: string; messages: { id: string; direction: string; text: string | null; type?: string; at: string; status: string | null; buttons?: string[]; rule?: string | null }[]; templatesSent: { template: string; status: string; at: string }[]; canReply: boolean; optedOut: boolean; partyName: string | null };
+type MediaInfo = { kind: "image" | "document" | "video" | "audio" | "sticker"; filename: string | null; mimeType: string | null; link: string | null; viaProxy: boolean };
+
+// Photo / PDF / voice note inside a chat bubble. Inbound files come through the Hub's own media
+// route (Meta's file URL needs the access token); auto-reply attachments use their public link.
+function MediaBlock({ id, media, t }: { id: string; media: MediaInfo; t: (en: string, hi: string) => string }) {
+  const src = media.viaProxy ? `/api/whatsapp-hub/media/${id}` : media.link;
+  if (!src) return null;
+  const isPdf = media.kind === "document" && ((media.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(media.filename ?? src));
+  if (media.kind === "image" || media.kind === "sticker")
+    return <a href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={t("Photo", "फ़ोटो")} loading="lazy" style={{ display: "block", maxWidth: 260, maxHeight: 320, borderRadius: 8, marginBottom: 4, objectFit: "cover" }} /></a>;
+  if (media.kind === "audio") return <audio controls preload="none" src={src} style={{ display: "block", maxWidth: 260, marginBottom: 4 }} />;
+  if (media.kind === "video") return <video controls preload="none" src={src} style={{ display: "block", maxWidth: 260, maxHeight: 320, borderRadius: 8, marginBottom: 4 }} />;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(0,0,0,0.05)", borderRadius: 8, padding: "8px 10px", marginBottom: 4 }}>
+      <span style={{ fontSize: 22 }}>{isPdf ? "📄" : "📎"}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600 }}>{media.filename ?? (isPdf ? "PDF" : t("Document", "दस्तावेज़"))}</span>
+      <a href={src} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>{t("Open", "खोलें")}</a>
+      {media.viaProxy && <a href={`${src}?download=1`} style={{ fontWeight: 700 }}>⬇</a>}
+    </div>
+  );
+}
+
+type ThreadDetail = { phone: string; messages: { id: string; direction: string; text: string | null; type?: string; at: string; status: string | null; buttons?: string[]; rule?: string | null; media?: MediaInfo | null }[]; templatesSent: { template: string; status: string; at: string }[]; canReply: boolean; optedOut: boolean; partyName: string | null };
 type Profile = { displayPhoneNumber: string | null; verifiedName: string | null; nameStatus: string | null; newDisplayName: string | null; newNameStatus: string | null; qualityRating: string | null; messagingLimitTier: string | null; isOfficialBusinessAccount: boolean | null };
 
 async function api<T>(body: unknown): Promise<T> {
@@ -535,7 +557,7 @@ function Inbox({ t, onChange }: { t: T; onChange: () => void }) {
               {active.optedOut && <div className={s.warn}>{t("This number has opted out — campaigns skip it.", "इस नंबर ने STOP किया है — कैंपेन इसे छोड़ देंगे।")}</div>}
               <div className={s.chat}>
                 {active.messages.map((m) => (
-                  <div key={m.id} className={m.direction === "IN" ? s.msgIn : s.msgOut}>{m.type === "auto" && <div className={s.msgMeta} style={{ fontWeight: 800 }}>🤖 {t("Auto-reply", "ऑटो जवाब")}{m.rule ? ` · ${m.rule}` : ""}</div>}{m.text ?? "—"}{m.buttons && m.buttons.length > 0 && <div className={s.chips} style={{ marginTop: 6 }}>{m.buttons.map((b) => <span key={b} className={s.chip} style={{ fontSize: 13, padding: "4px 10px" }}>{b}</span>)}</div>}<div className={s.msgMeta}>{fmt(m.at)}{m.direction === "OUT" && m.status ? ` · ${m.status}` : ""}</div></div>
+                  <div key={m.id} className={m.direction === "IN" ? s.msgIn : s.msgOut}>{m.type === "auto" && <div className={s.msgMeta} style={{ fontWeight: 800 }}>🤖 {t("Auto-reply", "ऑटो जवाब")}{m.rule ? ` · ${m.rule}` : ""}</div>}{m.media && <MediaBlock id={m.id} media={m.media} t={t} />}{m.media && /^\[(image|document|video|sticker|voice note)\]$/.test(m.text ?? "") ? null : (m.text ?? "—")}{m.buttons && m.buttons.length > 0 && <div className={s.chips} style={{ marginTop: 6 }}>{m.buttons.map((b) => <span key={b} className={s.chip} style={{ fontSize: 13, padding: "4px 10px" }}>{b}</span>)}</div>}<div className={s.msgMeta}>{fmt(m.at)}{m.direction === "OUT" && m.status ? ` · ${m.status}` : ""}</div></div>
                 ))}
               </div>
               {active.templatesSent.length > 0 && <div className={s.muted}>{t("Campaign messages to this number", "इस नंबर पर कैंपेन मैसेज")}: {active.templatesSent.slice(0, 5).map((x) => `${x.template} (${x.status}, ${fmt(x.at)})`).join(" · ")}</div>}
