@@ -54,6 +54,22 @@ async function graph<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+// Inbound media (photo, PDF, voice note) sent to Seera's number. Meta gives a short-lived URL that
+// itself needs the access token, so the bytes are fetched server-side and never the URL or token.
+const MEDIA_MAX_BYTES = 25 * 1024 * 1024;
+export async function fetchMedia(mediaId: string): Promise<{ bytes: ArrayBuffer; mimeType: string }> {
+  if (!/^[0-9]{5,30}$/.test(mediaId)) throw new FoundationError("WA_MEDIA_INVALID", "Invalid media id", 400);
+  const meta = await graph<{ url?: string; mime_type?: string; file_size?: number }>(`/${mediaId}`);
+  if (!meta.url) throw new FoundationError("WA_MEDIA_GONE", "WhatsApp no longer has this file", 404);
+  if (meta.file_size && meta.file_size > MEDIA_MAX_BYTES) throw new FoundationError("WA_MEDIA_TOO_LARGE", "File is too large to show here", 413);
+  const { accessToken } = waConfig();
+  const res = await fetch(meta.url, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new FoundationError("WA_MEDIA_GONE", "WhatsApp no longer has this file", 404);
+  const bytes = await res.arrayBuffer();
+  if (bytes.byteLength > MEDIA_MAX_BYTES) throw new FoundationError("WA_MEDIA_TOO_LARGE", "File is too large to show here", 413);
+  return { bytes, mimeType: meta.mime_type || res.headers.get("content-type") || "application/octet-stream" };
+}
+
 export type MetaTemplate = { id: string; name: string; language: string; status: string; category?: string; components?: { type?: string; format?: string; text?: string }[] };
 
 export async function fetchTemplates(): Promise<MetaTemplate[]> {

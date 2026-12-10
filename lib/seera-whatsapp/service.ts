@@ -5,7 +5,7 @@ import { recordAudit } from "@/lib/foundation/audit-service";
 import { FoundationError } from "@/lib/foundation/errors";
 import { normalizeIndianMobile } from "@/lib/messaging/phone";
 import { isHanumanLead, markHanumanLead } from "@/lib/hanuman/lead-marks";
-import { fetchTemplates, MetaApiError, sendInteractive, sendMedia, sendTemplate, sendText } from "./meta";
+import { fetchMedia, fetchTemplates, MetaApiError, sendInteractive, sendMedia, sendTemplate, sendText } from "./meta";
 import { cleanCity, groupAreas, normalizeState, resolveArea, stateKeyOf } from "./areas";
 import {
   decide,
@@ -729,6 +729,42 @@ export async function listThreads(db: PrismaClient, actorId: string, q?: string)
     .sort((a, b) => Number(!!b.needsAttention) - Number(!!a.needsAttention) || b.lastAt.localeCompare(a.lastAt));
 }
 
+const MEDIA_KINDS = ["image", "document", "video", "audio", "sticker"] as const;
+export type InboxMedia = { kind: (typeof MEDIA_KINDS)[number]; mediaId: string | null; link: string | null; filename: string | null; mimeType: string | null };
+
+// Attachment of an inbox row: inbound media carries a Meta media id in raw; an outbound auto-reply
+// with a photo/PDF carries the public link it was sent with.
+export function inboxMedia(type: string, raw: unknown): InboxMedia | null {
+  const r = (raw ?? {}) as Record<string, any>;
+  const kind = MEDIA_KINDS.find((k) => k === type || (r.type === k && r[k]));
+  if (kind && r[kind]) {
+    const m = r[kind] as Record<string, any>;
+    const mediaId = typeof m.id === "string" ? m.id : null;
+    const link = typeof m.link === "string" && /^https:\/\//.test(m.link) ? m.link : null;
+    if (mediaId || link) return { kind, mediaId, link, filename: typeof m.filename === "string" ? m.filename.slice(0, 200) : null, mimeType: typeof m.mime_type === "string" ? m.mime_type : null };
+  }
+  // Auto-reply rows store the photo/PDF link they were sent with as raw.media.
+  const link = typeof r.media === "string" ? r.media : null;
+  if (link && /^https:\/\//.test(link)) {
+    const isImage = /\.(png|jpe?g|webp|gif)(\?|$)/i.test(link);
+    return { kind: isImage ? "image" : "document", mediaId: null, link, filename: null, mimeType: null };
+  }
+  return null;
+}
+
+function publicMedia(m: InboxMedia | null) {
+  return m ? { kind: m.kind, filename: m.filename, mimeType: m.mimeType, link: m.link, viaProxy: !!m.mediaId } : null;
+}
+
+export async function getInboxMediaFile(db: PrismaClient, actorId: string, messageId: string) {
+  await requireHub(db, actorId);
+  const row = await db.seeraWaInboxMessage.findUnique({ where: { id: messageId }, select: { type: true, raw: true } });
+  const media = row ? inboxMedia(row.type, row.raw) : null;
+  if (!media?.mediaId) throw new FoundationError("WA_MEDIA_NOT_FOUND", "No attachment on this message", 404);
+  const file = await fetchMedia(media.mediaId);
+  return { ...file, filename: media.filename, kind: media.kind };
+}
+
 export async function getThread(db: PrismaClient, actorId: string, phone: string) {
   await requireHub(db, actorId);
   const messages = await db.seeraWaInboxMessage.findMany({ where: { phone }, orderBy: { createdAt: "asc" }, take: 500 });
@@ -738,7 +774,7 @@ export async function getThread(db: PrismaClient, actorId: string, phone: string
   const optOut = await db.seeraWaOptOut.findUnique({ where: { phone } });
   return {
     phone,
-    messages: messages.map((m) => ({ id: m.id, direction: m.direction, text: m.text, type: m.type, at: m.createdAt.toISOString(), status: m.status, buttons: m.type === "auto" ? ((m.raw as { buttons?: string[] } | null)?.buttons ?? []) : [], rule: m.type === "auto" ? ((m.raw as { ruleName?: string } | null)?.ruleName ?? null) : null })),
+    messages: messages.map((m) => ({ id: m.id, direction: m.direction, text: m.text, type: m.type, at: m.createdAt.toISOString(), status: m.status, buttons: m.type === "auto" ? ((m.raw as { buttons?: string[] } | null)?.buttons ?? []) : [], rule: m.type === "auto" ? ((m.raw as { ruleName?: string } | null)?.ruleName ?? null) : null, media: publicMedia(inboxMedia(m.type, m.raw)) })),
     templatesSent: campaignMsgs.map((m) => ({ template: m.templateName, status: m.status, at: (m.sentAt ?? m.createdAt).toISOString() })),
     canReply: withinServiceWindow(lastIn?.createdAt ?? null, new Date()),
     optedOut: !!optOut,
