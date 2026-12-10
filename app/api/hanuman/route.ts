@@ -4,6 +4,7 @@ import { catalog, draftBill, findParties, sendBill, type BillLine } from "@/lib/
 import { correctSkuMasterFields } from "@/lib/sales-distribution/catalog-master-service";
 import { prisma } from "@/lib/prisma";
 import { founderActorId } from "@/lib/hanuman/bill-service";
+import { provisionEmployeeLogin } from "@/lib/foundation/user-management-service";
 import { markHanumanLead } from "@/lib/hanuman/lead-marks";
 import { phoneProfile, RelayInputError, sendDocument, sendPlainText, sendTemplateMessage, submitDocumentTemplate, templateStatus } from "@/lib/hanuman/wa-relay";
 
@@ -61,6 +62,10 @@ export async function POST(req: NextRequest) {
       const num = (v: unknown) => (v == null ? undefined : Number(v));
       const r = await correctSkuMasterFields(prisma, await founderActorId(), { skuCode: b.skuCode.slice(0, 60), packSize: num(b.packSize), mrp: num(b.mrp), unitsPerCase: num(b.unitsPerCase), reason: b.reason.slice(0, 300) });
       return NextResponse.json({ code: r.code, productName: r.productName, packSize: Number(r.packSize), unitType: r.unitType, mrp: Number(r.mrp), unitsPerCase: r.unitsPerCase });
+    }
+    // Employee login (sales executive / manager) the Founder asked for on WhatsApp, run as his own user.
+    if (body.op === "employee_login_create" && typeof b.name === "string" && typeof b.mobile === "string") {
+      return NextResponse.json(await provisionEmployeeLogin(prisma, await founderActorId(), { name: b.name, mobile: b.mobile, roleCode: b.roleCode ?? undefined }));
     }
     if (lines.some((l) => !l.variantId || !Number.isFinite(l.quantity) || l.quantity <= 0 || l.quantity > 100000)) return NextResponse.json({ error: "bad lines" }, { status: 400 });
     if (body.op === "bill_draft" && id && lines.length) return NextResponse.json(await draftBill(id, lines));
