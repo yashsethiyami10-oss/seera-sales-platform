@@ -193,10 +193,10 @@ export async function sendInteractive(to: string, body: string, buttons: string[
 }
 
 // An image or document with a caption (used when an auto-reply carries media but no buttons).
-export async function sendMedia(to: string, kind: "image" | "document", link: string, caption: string): Promise<string> {
+export async function sendMedia(to: string, kind: "image" | "document", link: string, caption: string, filename?: string): Promise<string> {
   const { phoneNumberId } = waConfig();
   if (!phoneNumberId) throw new FoundationError("WHATSAPP_NOT_CONFIGURED", "WHATSAPP_PHONE_NUMBER_ID is not set", 503);
-  const media = kind === "image" ? { link, caption: caption.slice(0, 1024) } : { link, caption: caption.slice(0, 1024), filename: decodeURIComponent(link.split("?")[0]!.split("/").pop() || "document.pdf") };
+  const media = kind === "image" ? { link, caption: caption.slice(0, 1024) } : { link, caption: caption.slice(0, 1024), filename: (filename && filename.trim() ? filename.trim().slice(0, 120) : decodeURIComponent(link.split("?")[0]!.split("/").pop() || "document.pdf")) };
   const r = await graph<{ messages?: { id?: string }[] }>(`/${phoneNumberId}/messages`, { method: "POST", body: JSON.stringify({ messaging_product: "whatsapp", to, type: kind, [kind]: media }) });
   return r.messages?.[0]?.id ?? "";
 }
