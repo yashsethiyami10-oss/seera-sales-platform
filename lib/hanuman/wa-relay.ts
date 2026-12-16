@@ -37,8 +37,10 @@ export function httpsLink(u: unknown): string {
 
 const TEMPLATE_NAME = /^[a-z0-9_]{1,512}$/;
 
-export async function sendDocument(input: { phone: unknown; link: unknown; caption?: unknown }) {
-  const id = await sendMedia(cleanPhone(input.phone), "document", httpsLink(input.link), String(input.caption ?? "").slice(0, 1024));
+export async function sendDocument(input: { phone: unknown; link: unknown; caption?: unknown; filename?: unknown }) {
+  // The name the customer sees on WhatsApp ("Seera Rate List.pdf"), instead of the storage file id.
+  const filename = typeof input.filename === "string" ? input.filename.replace(/[\\/:*?"<>|\n\r]/g, " ").trim() : "";
+  const id = await sendMedia(cleanPhone(input.phone), "document", httpsLink(input.link), String(input.caption ?? "").slice(0, 1024), filename || undefined);
   return { sent: true, messageId: id };
 }
 
