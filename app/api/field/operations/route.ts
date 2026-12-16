@@ -20,6 +20,7 @@ import {
   createRetailer,
   createRetailerAndCheckIn,
   executiveRetailerSearch,
+  claimRetailer,
   recordPhotoException,
   deleteVisitPhoto,
   createFollowUp,
@@ -44,6 +45,7 @@ const body = z.object({
     "create-retailer",
     "create-retailer-and-check-in",
     "retailer-search",
+    "claim-retailer",
     "retailer-profile",
     "photo-exception",
     "delete-photo",
@@ -317,6 +319,10 @@ export async function POST(request: Request) {
     else if (action === "retailer-search") {
       const v = z.object({ q: z.string() }).parse(payload);
       result = await executiveRetailerSearch(prisma, user.id, v.q);
+    } else if (action === "claim-retailer") {
+      // "This is the same shop": the visiting Executive takes over a colleague's existing shop.
+      const v = z.object({ retailerId: z.string() }).parse(payload);
+      result = await claimRetailer(prisma, user.id, v);
     } else if (action === "retailer-profile") {
       // Golden Journey Priority 1 — Customer Profile. retailer360() already existed (last visit,
       // recent orders WITH lines, open follow-ups, photos) but had never been wired to any route
