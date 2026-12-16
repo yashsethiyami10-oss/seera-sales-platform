@@ -413,7 +413,7 @@ export async function findSimilarRetailers(
         ...(normalizedGstin ? [{ gstin: { equals: normalizedGstin, mode: "insensitive" as const } }] : []),
       ],
     },
-    select: { id: true, businessName: true, mobile: true, address: true, lifecycle: true, gstin: true },
+    select: { id: true, businessName: true, mobile: true, code: true, address: true, lifecycle: true, gstin: true },
     take: 5,
   });
 }
@@ -428,19 +428,57 @@ export async function executiveRetailerSearch(
 ) {
   await authorize(db, { actorId, permission: "retailer:order" });
   if (q.trim().length < 2) return [];
-  return db.seeraRetailer.findMany({
-    where: {
-      salespersonId: actorId,
-      lifecycle: "ACTIVE",
-      OR: [
-        { businessName: { contains: q, mode: "insensitive" as const } },
-        { code: { contains: q, mode: "insensitive" as const } },
-        { mobile: { contains: q } },
-      ],
-    },
-    select: { id: true, businessName: true, mobile: true, code: true },
-    take: limit,
+  // Field bug (16 Dec, Nathdwara): a new Executive visiting shops a colleague registered earlier got
+  // "a similar customer already exists" on Add, but the shop never showed here because this search
+  // only read his own book. Now his own shops come first, then ACTIVE shops of other Executives,
+  // marked mine:false with the owner's name, so he can take the shop over (claimRetailer) in one tap.
+  const match = [
+    { businessName: { contains: q, mode: "insensitive" as const } },
+    { code: { contains: q, mode: "insensitive" as const } },
+    { mobile: { contains: q } },
+  ];
+  const select = { id: true, businessName: true, mobile: true, code: true, address: true } as const;
+  const [own, others] = await Promise.all([
+    db.seeraRetailer.findMany({ where: { salespersonId: actorId, lifecycle: "ACTIVE", OR: match }, select, take: limit }),
+    db.seeraRetailer.findMany({
+      where: { lifecycle: "ACTIVE", NOT: { salespersonId: actorId }, OR: match },
+      select: { ...select, salespersonId: true },
+      take: limit,
+    }),
+  ]);
+  const ownerIds = [...new Set(others.map((r) => r.salespersonId).filter((v): v is string => !!v))];
+  const owners = ownerIds.length ? await db.user.findMany({ where: { id: { in: ownerIds } }, select: { id: true, name: true } }) : [];
+  const ownerName = new Map(owners.map((u) => [u.id, u.name]));
+  return [
+    ...own.map((r) => ({ ...r, mine: true, ownerName: null as string | null })),
+    ...others.map(({ salespersonId, ...r }) => ({ ...r, mine: false, ownerName: (salespersonId && ownerName.get(salespersonId)) || null })),
+  ].slice(0, limit);
+}
+
+// One tap for the field: "this is the same shop" — the visiting Executive takes over an existing
+// ACTIVE shop that another Executive registered, instead of creating a duplicate. The shop, its
+// history and its orders stay as they are; only the owner of the retailer record changes, and the
+// change is audited with the previous owner so the Manager can see and reverse it.
+export async function claimRetailer(db: PrismaClient, actorId: string, input: { retailerId: string }) {
+  await authorize(db, { actorId, permission: "retailer:visit" });
+  const retailer = await db.seeraRetailer.findFirst({
+    where: { id: input.retailerId, lifecycle: "ACTIVE" },
+    select: { id: true, businessName: true, mobile: true, code: true, salespersonId: true },
   });
+  if (!retailer) throw new FoundationError("RETAILER_NOT_FOUND", "Shop not found or not active", 404);
+  if (retailer.salespersonId === actorId) return { id: retailer.id, businessName: retailer.businessName, mobile: retailer.mobile, code: retailer.code, claimed: false };
+  await db.seeraRetailer.update({ where: { id: retailer.id }, data: { salespersonId: actorId } });
+  await recordAudit(db, {
+    actorId,
+    action: "retailer.claimed_by_executive",
+    entityType: "SeeraRetailer",
+    entityId: retailer.id,
+    outcome: "SUCCESS",
+    reason: "Executive took over an existing shop at the shop (same shop, no duplicate created)",
+    beforeState: { salespersonId: retailer.salespersonId },
+    afterState: { salespersonId: actorId },
+  });
+  return { id: retailer.id, businessName: retailer.businessName, mobile: retailer.mobile, code: retailer.code, claimed: true };
 }
 
 // Only Shop/Firm Name and Area/Address are mandatory — every other field is optional, and a new

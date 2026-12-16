@@ -81,6 +81,45 @@ export function parseGoogle(body: { status?: string; results?: GoogleResult[] })
   return { landmark, street, locality, village, town: null, city: cityOrTown, district, state, pincode, formatted: formatted || built, provider: "google" };
 }
 
+// Field bug (16 Dec, Nathdwara): Google often names a NEIGHBOURING census village for a shop that is
+// inside a town (its locality/plus-code area is the village polygon next door), while OpenStreetMap's
+// town/city comes from the actual settlement boundary. So the settlement, district, state and PIN
+// come from OpenStreetMap when it has them, and Google only adds the street-level detail (landmark,
+// street, sub-locality). The address is rebuilt from these parts, never Google's formatted text.
+export function mergePlaces(google: PlaceDetails | null, osm: PlaceDetails | null): PlaceDetails | null {
+  if (!google) return osm;
+  if (!osm) return google;
+  const settlement = osm.city || osm.town || osm.village ? { city: osm.city, town: osm.town, village: osm.village } : { city: google.city, town: google.town, village: google.village };
+  const names = [settlement.city, settlement.town, settlement.village].filter(Boolean).map((s) => s!.toLowerCase());
+  // A Google "locality" that is really the neighbouring village's name is dropped, not printed.
+  const notSettlement = (v: string | null) => (v && !names.includes(v.toLowerCase()) && v.toLowerCase() !== (google.city ?? "").toLowerCase() ? v : null);
+  const landmark = google.landmark ?? osm.landmark;
+  const street = google.street ?? osm.street;
+  const locality = osm.locality ?? notSettlement(google.locality);
+  const district = osm.district ?? google.district;
+  const state = osm.state ?? google.state;
+  const pincode = osm.pincode ?? google.pincode;
+  const formatted =
+    unique([landmark === street ? null : landmark, street, locality, settlement.village, settlement.town, settlement.city, district, state]).join(", ") + (pincode ? ` – ${pincode}` : "");
+  return { landmark, street, locality, ...settlement, district, state, pincode, formatted: formatted || osm.formatted, provider: "google" };
+}
+
+async function nominatim(lat: number, lng: number, fetcher: typeof fetch): Promise<PlaceDetails | null> {
+  // Nominatim usage policy: at most one request per second from this app.
+  const wait = nextNominatimSlot - Date.now();
+  nextNominatimSlot = Math.max(Date.now(), nextNominatimSlot) + 1100;
+  if (wait > 0) await new Promise((r) => setTimeout(r, Math.min(wait, 5000)));
+  try {
+    const res = await fetcher(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`, {
+      headers: { "User-Agent": "SeeraSalesApp/1.0 (+https://www.seeradetergent.in)" },
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok ? parseNominatim(await res.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ~11 m grid cache: the same shop re-checked does not hit the provider again.
 const cache = new Map<string, { at: number; value: PlaceDetails }>();
 const CACHE_MS = 24 * 3_600_000;
@@ -94,24 +133,20 @@ export async function reverseGeocode(lat: number, lng: number, fetcher: typeof f
   let value: PlaceDetails | null = null;
   const googleKey = process.env.GOOGLE_MAPS_API_KEY;
   if (googleKey) {
-    // A Google timeout / outage falls through to OpenStreetMap instead of failing the auto-fill.
-    try {
-      const res = await fetcher(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&language=en&region=in&key=${encodeURIComponent(googleKey)}`, { signal: AbortSignal.timeout(8000) });
-      if (res.ok) value = parseGoogle(await res.json());
-    } catch {
-      value = null;
-    }
-  }
-  if (!value) {
-    // Nominatim usage policy: at most one request per second from this app.
-    const wait = nextNominatimSlot - Date.now();
-    nextNominatimSlot = Math.max(Date.now(), nextNominatimSlot) + 1100;
-    if (wait > 0) await new Promise((r) => setTimeout(r, Math.min(wait, 5000)));
-    const res = await fetcher(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`, {
-      headers: { "User-Agent": "SeeraSalesApp/1.0 (+https://www.seeradetergent.in)" },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (res.ok) value = parseNominatim(await res.json());
+    // Both providers in parallel: Google for street-level detail, OpenStreetMap for the settlement
+    // the point is actually inside. Either one failing still fills the form from the other.
+    const google = (async () => {
+      try {
+        const res = await fetcher(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&language=en&region=in&key=${encodeURIComponent(googleKey)}`, { signal: AbortSignal.timeout(8000) });
+        return res.ok ? parseGoogle(await res.json()) : null;
+      } catch {
+        return null;
+      }
+    })();
+    const [g, o] = await Promise.all([google, nominatim(lat, lng, fetcher)]);
+    value = mergePlaces(g, o);
+  } else {
+    value = await nominatim(lat, lng, fetcher);
   }
   if (value) {
     if (cache.size > 5000) cache.clear();

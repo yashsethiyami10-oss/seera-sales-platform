@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGoogle, parseNominatim, reverseGeocode } from "@/lib/sales-distribution/reverse-geocode";
+import { mergePlaces, parseGoogle, parseNominatim, reverseGeocode } from "@/lib/sales-distribution/reverse-geocode";
 
 describe("GPS → place details for address auto-fill", () => {
   it("reads a small village from OpenStreetMap", () => {
@@ -67,5 +67,21 @@ describe("GPS → place details for address auto-fill", () => {
     expect(a?.village).toBe("Rajapur");
     expect(b).toEqual(a);
     expect(calls).toBe(1);
+  });
+
+  it("inside a town keeps the town from OpenStreetMap, not the neighbouring village Google names (Nathdwara, 16 Dec)", () => {
+    const google = parseGoogle({ status: "OK", results: [{ formatted_address: "Pas Ka Gaon, Rajasthan 313301, India", address_components: [
+      { long_name: "Main Bazar", types: ["route"] },
+      { long_name: "Pas Ka Gaon", types: ["locality"] },
+      { long_name: "Rajsamand", types: ["administrative_area_level_3"] },
+      { long_name: "Rajasthan", types: ["administrative_area_level_1"] },
+    ] }] });
+    const osm = parseNominatim({ address: { town: "Nathdwara", county: "Nathdwara Tehsil", state_district: "Rajsamand", state: "Rajasthan", postcode: "313301" } });
+    const p = mergePlaces(google, osm);
+    expect(p).toMatchObject({ town: "Nathdwara", street: "Main Bazar", district: "Rajsamand", pincode: "313301" });
+    expect(p?.formatted).toBe("Main Bazar, Nathdwara, Rajsamand, Rajasthan – 313301");
+    expect(p?.formatted).not.toContain("Pas Ka Gaon");
+    expect(mergePlaces(null, osm)).toBe(osm);
+    expect(mergePlaces(google, null)).toBe(google);
   });
 });

@@ -1129,7 +1129,7 @@ export function FieldJourney({
     // gets its own key, and naturally resets on visit change since the whole visit subtree remounts
     // via key={visit.id} below).
     orderKeyRef = useRef<string | null>(null),
-    [duplicateWarning, setDuplicateWarning] = useState<{ similar: { id: string; businessName: string; mobile: string | null }[] } | null>(null),
+    [duplicateWarning, setDuplicateWarning] = useState<{ similar: { id: string; businessName: string; mobile: string | null; code?: string }[] } | null>(null),
     [gpsStatus, setGpsStatus] = useState<GpsStatus>("IDLE"),
     [startWorkingType, setStartWorkingType] = useState<WorkingType>("RETAILING"),
     [startWorkingDistributorId, setStartWorkingDistributorId] = useState(distributorOptions.length === 1 ? (distributorOptions[0]?.value ?? "") : ""),
@@ -1166,7 +1166,7 @@ export function FieldJourney({
     [noVisitPaymentType, setNoVisitPaymentType] = useState<"CASH" | "CREDIT">("CREDIT"),
     [retailerSearchOpen, setRetailerSearchOpen] = useState(false),
     [retailerSearchQuery, setRetailerSearchQuery] = useState(""),
-    [retailerSearchResults, setRetailerSearchResults] = useState<{ id: string; businessName: string; mobile: string | null; code: string }[]>([]),
+    [retailerSearchResults, setRetailerSearchResults] = useState<{ id: string; businessName: string; mobile: string | null; code: string; mine?: boolean; ownerName?: string | null }[]>([]),
     // Golden Journey — Customer Profile / Reorder Last. `customerProfile` is the lightweight
     // identity of the selected retailer (known instantly from the search result); `profileData` is
     // the full retailer360 read, fetched separately so opening a profile is never blocked on it.
@@ -1355,7 +1355,7 @@ export function FieldJourney({
     }
     const handle = setTimeout(() => {
       void send("retailer-search", { q: retailerSearchQuery.trim() }).then((result) => {
-        if (result.success) setRetailerSearchResults(result.data as { id: string; businessName: string; mobile: string | null; code: string }[]);
+        if (result.success) setRetailerSearchResults(result.data as { id: string; businessName: string; mobile: string | null; code: string; mine?: boolean; ownerName?: string | null }[]);
       });
     }, 300);
     return () => clearTimeout(handle);
@@ -1792,6 +1792,24 @@ export function FieldJourney({
     });
   };
 
+  // "Yahi dukaan hai": take over a shop a colleague registered, then open it like any own shop
+  // (visit / order from its profile) — no duplicate is created.
+  const useExistingShop = async (r: { id: string; businessName: string; mobile: string | null; code?: string }) => {
+    setBusy(true);
+    const outcome = await send("claim-retailer", { retailerId: r.id });
+    setBusy(false);
+    if (!outcome.success) {
+      setMessage({ ok: false, text: outcome.userMessage ?? outcome.message, nextAction: outcome.nextAction });
+      return;
+    }
+    const shop = outcome.data as { id: string; businessName: string; mobile: string | null; code: string };
+    addCustomerKeysRef.current = null;
+    setDuplicateWarning(null);
+    setShowAddCustomer(false);
+    setMessage({ ok: true, text: hi ? `${shop.businessName} अब आपकी सूची में है — विज़िट या ऑर्डर करें।` : `${shop.businessName} is now in your list — start the visit or order.` });
+    openCustomerProfile(shop);
+  };
+
   const closeCustomerProfile = () => {
     setCustomerProfile(null);
     setProfileData(null);
@@ -2112,15 +2130,20 @@ export function FieldJourney({
           <strong>{hi ? "मिलती-जुलती दुकान पहले से मौजूद है" : "A similar customer may already exist"}</strong>
           <ul>
             {duplicateWarning.similar.map((s) => (
-              <li key={s.id}>
-                {s.businessName} {s.mobile ? `· ${s.mobile}` : ""}
+              <li key={s.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 6 }}>
+                <span>
+                  {s.businessName} {s.mobile ? `· ${s.mobile}` : ""}
+                </span>
+                <button type="button" className={styles.primary} disabled={busy} onClick={() => void useExistingShop(s)}>
+                  {hi ? "✓ यही दुकान है — आगे बढ़ें" : "✓ This is the shop — continue"}
+                </button>
               </li>
             ))}
           </ul>
           <div className={styles.quickActions}>
             <button
               type="button"
-              className={styles.primary}
+              className={styles.secondary}
               disabled={busy}
               onClick={async () => {
                 const form = document.getElementById("add-customer-form") as HTMLFormElement | null;
@@ -2128,7 +2151,7 @@ export function FieldJourney({
                 await submitAddCustomer(new FormData(form), true);
               }}
             >
-              {hi ? "फिर भी सहेजें" : "Save anyway"}
+              {hi ? "नहीं, यह अलग दुकान है — नई सहेजें" : "No, a different shop — save as new"}
             </button>
             <button type="button" onClick={() => setDuplicateWarning(null)}>{hi ? "वापस" : "Back"}</button>
           </div>
@@ -2296,7 +2319,7 @@ export function FieldJourney({
     }
     const result = outcome;
     if (!result.success) {
-      const similar = result.details?.similar as { id: string; businessName: string; mobile: string | null }[] | undefined;
+      const similar = result.details?.similar as { id: string; businessName: string; mobile: string | null; code?: string }[] | undefined;
       if (similar?.length) setDuplicateWarning({ similar });
       else
         setMessage({
@@ -2476,9 +2499,16 @@ export function FieldJourney({
                 )}
                 <div className={styles.searchResults}>
                   {retailerSearchResults.map((r) => (
-                    <button type="button" key={r.id} onClick={() => openCustomerProfile(r)}>
+                    <button type="button" key={r.id} disabled={busy} onClick={() => (r.mine === false ? void useExistingShop(r) : openCustomerProfile(r))}>
                       <strong>{r.businessName}</strong>
                       <span>{r.code} · {r.mobile ?? (hi ? "मोबाइल नहीं" : "no mobile")}</span>
+                      {r.mine === false && (
+                        <span>
+                          {hi
+                            ? `${r.ownerName ?? "दूसरे साथी"} की दुकान · टैप करें: अपनी सूची में लें`
+                            : `${r.ownerName ?? "A colleague"}'s shop · tap to take it into your list`}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
